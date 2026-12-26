@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:arxiv="http://arxiv.org/schemas/atom">
+  <title>ArXiv Query: cs.AI OR cs.CL OR cs.CV OR cs.RO</title>
+  <id>https://arxiv.org/api/query</id>
+  <updated>2026-12-25T23:00:00Z</updated>
+  <entry>
+    <id>http://arxiv.org/abs/2612.08421v1</id>
+    <updated>2026-12-24T18:00:00Z</updated>
+    <published>2026-12-24T04:00:00Z</published>
+    <title>MCP World Pilot: Deterministic Tool-Use Orchestration for Autonomous Multi-Agent Workflows</title>
+    <summary>We introduce MCP World Pilot, an open-source framework and benchmark for production multi-agent tool use via the Model Context Protocol (MCP). Code and SDK are released at https://github.com/open-forge/mcp-world-pilot.</summary>
+    <author><name>Lin Chen</name></author>
+    <author><name>David Park</name></author>
+    <arxiv:comment>14 pages, code at https://github.com/open-forge/mcp-world-pilot</arxiv:comment>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.08102v2</id>
+    <updated>2026-12-24T12:00:00Z</updated>
+    <published>2026-12-23T10:00:00Z</published>
+    <title>WorldStream-DiT: Streaming Real-Time Video Generation with Causal Diffusion Transformers</title>
+    <summary>We present WorldStream-DiT, a multimodal world model enabling interactive 24fps text-to-video synthesis on a single GPU. Open-source weights and benchmark at https://github.com/lumina-lab/worldstream-dit.</summary>
+    <author><name>Sofia Rossi</name></author>
+    <author><name>Kenji Sato</name></author>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.07955v1</id>
+    <updated>2026-12-24T09:00:00Z</updated>
+    <published>2026-12-24T09:00:00Z</published>
+    <title>OpenVLA-Sim: Zero-Shot Sim2Real Dexterous Manipulation via Vision-Language-Action Policies</title>
+    <summary>OpenVLA-Sim bridges embodied AI simulation and humanoid manipulation tasks using ROS2 and Isaac benchmarks for real-time robot teleoperation and policy learning.</summary>
+    <author><name>Elena Wu</name></author>
+    <category term="cs.RO" scheme="http://arxiv.org/schemas/atom"/>
+  </entry>
+</feed>

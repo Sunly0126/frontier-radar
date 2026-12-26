@@ -1,0 +1,48 @@
+{
+  "hits": [
+    {
+      "objectID": "42900101",
+      "title": "MCP World Pilot: Open-Source Multi-Agent Computer Use Orchestrator",
+      "url": "https://github.com/open-forge/mcp-world-pilot?utm_source=hackernews&utm_medium=frontpage",
+      "story_text": null,
+      "author": "alex_forge",
+      "points": 420,
+      "num_comments": 185,
+      "created_at": "2026-12-25T09:30:00Z",
+      "_tags": ["story", "front_page"]
+    },
+    {
+      "objectID": "42900102",
+      "title": "Show HN: PulseLedger – Self-hosted open-source alternative to Stripe Billing & SaaS analytics",
+      "url": "https://github.com/pulseledger/pulseledger/tree/main?ref=hn",
+      "story_text": "We built PulseLedger as a local-first, zero-config self-hosted alternative to commercial SaaS billing pipelines with full Docker deploy and API SDK.",
+      "author": "indie_maya",
+      "points": 310,
+      "num_comments": 142,
+      "created_at": "2026-12-25T14:00:00Z",
+      "_tags": ["story", "show_hn"]
+    },
+    {
+      "objectID": "42900103",
+      "title": "MLX Turbo CLI: Run quantized local LLMs at 140 tok/s on laptops",
+      "url": "https://github.com/edge-infer/mlx-turbo-cli",
+      "story_text": null,
+      "author": "dev_kernel",
+      "points": 265,
+      "num_comments": 98,
+      "created_at": "2026-12-24T18:00:00Z",
+      "_tags": ["story"]
+    },
+    {
+      "objectID": "42900104",
+      "title": "Ask HN: Who is hiring (December 2026)?",
+      "url": null,
+      "story_text": "Please state the location and include REMOTE for remote positions.",
+      "author": "whoishiring",
+      "points": 95,
+      "num_comments": 210,
+      "created_at": "2026-12-20T16:00:00Z",
+      "_tags": ["story", "ask_hn"]
+    }
+  ]
+}

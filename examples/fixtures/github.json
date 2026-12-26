@@ -1,0 +1,81 @@
+{
+  "total_count": 5,
+  "incomplete_results": false,
+  "items": [
+    {
+      "id": 901001,
+      "full_name": "open-forge/mcp-world-pilot",
+      "name": "mcp-world-pilot",
+      "html_url": "https://github.com/open-forge/mcp-world-pilot",
+      "description": "Production-ready MCP multi-agent orchestrator and SDK for computer use & workflow automation. Paper: https://arxiv.org/abs/2612.08421v1",
+      "homepage": "https://mcp-world-pilot.dev",
+      "stargazers_count": 1680,
+      "forks_count": 215,
+      "language": "TypeScript",
+      "topics": ["mcp", "ai-agent", "multi-agent", "workflow", "sdk", "open-source"],
+      "created_at": "2026-12-24T06:00:00Z",
+      "pushed_at": "2026-12-25T21:00:00Z",
+      "owner": { "login": "open-forge" }
+    },
+    {
+      "id": 901002,
+      "full_name": "lumina-lab/worldstream-dit",
+      "name": "worldstream-dit",
+      "html_url": "https://github.com/lumina-lab/worldstream-dit",
+      "description": "Real-time text-to-video world model built with Diffusion Transformer (DiT) and open benchmark suite. https://arxiv.org/abs/2612.08102",
+      "homepage": "https://lumina-lab.org/worldstream",
+      "stargazers_count": 640,
+      "forks_count": 78,
+      "language": "Python",
+      "topics": ["video-generation", "world-model", "multimodal", "diffusion-transformer", "benchmark"],
+      "created_at": "2026-12-23T12:00:00Z",
+      "pushed_at": "2026-12-25T18:00:00Z",
+      "owner": { "login": "lumina-lab" }
+    },
+    {
+      "id": 901003,
+      "full_name": "edge-infer/mlx-turbo-cli",
+      "name": "mlx-turbo-cli",
+      "html_url": "https://github.com/edge-infer/mlx-turbo-cli",
+      "description": "Zero-config local LLM inference engine CLI with 4-bit quantization and speculative decoding on Apple MLX and GGUF.",
+      "homepage": "https://mlx-turbo.dev",
+      "stargazers_count": 890,
+      "forks_count": 94,
+      "language": "Rust",
+      "topics": ["local-llm", "mlx", "gguf", "cli", "devtools", "quantization"],
+      "created_at": "2026-12-22T15:00:00Z",
+      "pushed_at": "2026-12-25T20:00:00Z",
+      "owner": { "login": "edge-infer" }
+    },
+    {
+      "id": 901004,
+      "full_name": "pulseledger/pulseledger",
+      "name": "pulseledger",
+      "html_url": "https://github.com/pulseledger/pulseledger",
+      "description": "Self-hosted open-source alternative to Stripe Billing and SaaS revenue analytics with zero-config Docker deploy.",
+      "homepage": "https://pulseledger.io",
+      "stargazers_count": 420,
+      "forks_count": 46,
+      "language": "TypeScript",
+      "topics": ["self-hosted", "open-source-alternative", "saas", "billing", "analytics", "docker"],
+      "created_at": "2026-12-24T10:00:00Z",
+      "pushed_at": "2026-12-25T22:00:00Z",
+      "owner": { "login": "pulseledger" }
+    },
+    {
+      "id": 901005,
+      "full_name": "hobbydev/tiny-markdown-notes",
+      "name": "tiny-markdown-notes",
+      "html_url": "https://github.com/hobbydev/tiny-markdown-notes",
+      "description": "Minimal personal markdown notebook script for daily journaling.",
+      "homepage": null,
+      "stargazers_count": 32,
+      "forks_count": 2,
+      "language": "JavaScript",
+      "topics": ["markdown", "notes"],
+      "created_at": "2026-12-08T08:00:00Z",
+      "pushed_at": "2026-12-10T08:00:00Z",
+      "owner": { "login": "hobbydev" }
+    }
+  ]
+}

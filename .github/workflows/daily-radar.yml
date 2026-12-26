@@ -1,0 +1,99 @@
+name: Daily Frontier Radar Patrol
+
+on:
+  workflow_dispatch:
+    inputs:
+      use_fixture:
+        description: "Run offline with bundled sample-snapshot.json instead of live collection"
+        required: false
+        default: false
+        type: boolean
+  # Fork 后取消下方注释即可每天 01:00 UTC（北京时间 09:00）免费自动巡航：
+  # schedule:
+  #   - cron: "0 1 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  patrol:
+    name: Collect & Generate Radar Reports
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies & build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Run Frontier Radar (HTML + Markdown + Snapshot)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ secrets.OPENAI_BASE_URL }}
+          OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+        run: |
+          mkdir -p radar-output
+          if [ "${{ inputs.use_fixture }}" = "true" ]; then
+            node dist/cli.js run \
+              --fixture examples/fixtures/sample-snapshot.json \
+              --format html \
+              --out radar-output/radar-dashboard.html \
+              --snapshot-out radar-output/latest-snapshot.json \
+              --no-ai
+          else
+            node dist/cli.js run \
+              --format html \
+              --out radar-output/radar-dashboard.html \
+              --snapshot-out radar-output/latest-snapshot.json
+          fi
+          node --input-type=module -e "
+            import { readFileSync, writeFileSync } from 'node:fs';
+            import { renderMarkdownReport } from './dist/index.js';
+            const report = JSON.parse(readFileSync('radar-output/latest-snapshot.json', 'utf8'));
+            writeFileSync('radar-output/radar-brief.md', renderMarkdownReport(report), 'utf8');
+          "
+
+      - name: Upload Radar Reports Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontier-radar-reports
+          path: |
+            radar-output/radar-dashboard.html
+            radar-output/radar-brief.md
+            radar-output/latest-snapshot.json
+          retention-days: 14
+
+      - name: Dispatch Webhook Notification (when RADAR_WEBHOOK_URL is configured)
+        if: ${{ secrets.RADAR_WEBHOOK_URL != '' }}
+        env:
+          RADAR_WEBHOOK_URL: ${{ secrets.RADAR_WEBHOOK_URL }}
+          RADAR_TELEGRAM_CHAT_ID: ${{ secrets.RADAR_TELEGRAM_CHAT_ID }}
+        run: |
+          EXTRA_ARGS=""
+          if [ -n "$RADAR_TELEGRAM_CHAT_ID" ]; then
+            EXTRA_ARGS="--chat-id $RADAR_TELEGRAM_CHAT_ID"
+          fi
+          if [ "${{ inputs.use_fixture }}" = "true" ]; then
+            node dist/cli.js notify \
+              --fixture examples/fixtures/sample-snapshot.json \
+              --webhook "$RADAR_WEBHOOK_URL" \
+              $EXTRA_ARGS \
+              --no-ai
+          else
+            node dist/cli.js notify \
+              --webhook "$RADAR_WEBHOOK_URL" \
+              $EXTRA_ARGS \
+              --no-ai
+          fi

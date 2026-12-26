@@ -1,0 +1,32 @@
+[
+  {
+    "title": "WorldStream-DiT: Streaming Real-Time Video Generation with Causal Diffusion Transformers",
+    "publishedAt": "2026-12-24T08:00:00.000Z",
+    "numComments": 27,
+    "paper": {
+      "id": "2612.08102",
+      "title": "WorldStream-DiT: Streaming Real-Time Video Generation with Causal Diffusion Transformers",
+      "summary": "Interactive 24fps text-to-video world model using causal Diffusion Transformers with open-source inference code.",
+      "upvotes": 96,
+      "publishedAt": "2026-12-23T10:00:00.000Z",
+      "githubRepo": "https://github.com/lumina-lab/worldstream-dit",
+      "projectPage": "https://lumina-lab.org/worldstream",
+      "authors": [{ "name": "Sofia Rossi" }, { "name": "Kenji Sato" }],
+      "ai_keywords": ["world model", "video generation", "diffusion transformer"]
+    }
+  },
+  {
+    "title": "OpenVLA-Sim: Zero-Shot Sim2Real Dexterous Manipulation via Vision-Language-Action Policies",
+    "publishedAt": "2026-12-24T16:00:00.000Z",
+    "numComments": 19,
+    "paper": {
+      "id": "2612.07955",
+      "title": "OpenVLA-Sim: Zero-Shot Sim2Real Dexterous Manipulation via Vision-Language-Action Policies",
+      "summary": "Embodied AI vision-language-action robotics model with open-source ROS2 benchmark and dexterous manipulation demos.",
+      "upvotes": 58,
+      "publishedAt": "2026-12-24T09:00:00.000Z",
+      "authors": [{ "name": "Elena Wu" }],
+      "ai_keywords": ["embodied ai", "robotics", "vla", "sim2real"]
+    }
+  }
+]

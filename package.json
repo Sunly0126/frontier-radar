@@ -1,0 +1,76 @@
+{
+  "name": "@sunly0126/frontier-radar",
+  "version": "0.1.0",
+  "description": "零外部 API Key 也能离线/免费跑通的前沿科技与商业机会跨源情报雷达（多源共振 + 确定性五维评分 + 增量追踪 + 交互看板 + 只读 MCP）",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "bin": {
+    "frontier-radar": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "examples/fixtures/",
+    "README.md",
+    "README.zh-CN.md",
+    "DESIGN.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sunly0126/frontier-radar.git"
+  },
+  "homepage": "https://github.com/Sunly0126/frontier-radar#readme",
+  "bugs": {
+    "url": "https://github.com/Sunly0126/frontier-radar/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "frontier-radar",
+    "tech-radar",
+    "opportunity-discovery",
+    "signal-intelligence",
+    "ai-agents",
+    "mcp",
+    "arxiv",
+    "hackernews",
+    "github",
+    "rss"
+  ],
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run lint && npm run typecheck && npm run build && npm test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "yaml": "^2.7.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.24.0",
+    "@types/node": "^22.13.10",
+    "eslint": "^9.24.0",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.29.1",
+    "vitest": "^3.0.8"
+  }
+}

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Frontier Tech Engineering Digest</title>
+    <link>https://digest.frontier.example</link>
+    <description>Curated engineering releases and robotics deep dives</description>
+    <item>
+      <title>Deep Dive: OpenVLA-Sim Brings Zero-Shot Sim2Real to Humanoid Robotics</title>
+      <link>https://digest.frontier.example/posts/openvla-sim-review?utm_source=rss&amp;utm_campaign=weekly</link>
+      <guid>post-openvla-sim-1</guid>
+      <pubDate>Thu, 25 Dec 2026 10:00:00 GMT</pubDate>
+      <dc:creator>Tech Radar Staff</dc:creator>
+      <category>robotics</category>
+      <description><![CDATA[<p>Hands-on evaluation of OpenVLA-Sim (<a href="https://arxiv.org/abs/2612.07955">arXiv:2612.07955</a>) for dexterous manipulation and ROS2 production pipelines.</p>]]></description>
+    </item>
+    <item>
+      <title>Syndicated Copy: PulseLedger Self-Hosted Open-Source Billing Alternative</title>
+      <link>https://github.com/pulseledger/pulseledger?utm_source=aggregator&amp;fbclid=xyz123</link>
+      <guid>repost-pulseledger-1</guid>
+      <pubDate>Thu, 25 Dec 2026 16:00:00 GMT</pubDate>
+      <category>saas</category>
+      <description>Repost of PulseLedger self-hosted open-source alternative to Stripe Billing.</description>
+    </item>
+    <item>
+      <title>PulseLedger Self-Hosted Open-Source Billing Alternative (Mirror)</title>
+      <link>https://github.com/pulseledger/pulseledger.git?ref=mirror_feed</link>
+      <guid>repost-pulseledger-2</guid>
+      <pubDate>Thu, 25 Dec 2026 17:00:00 GMT</pubDate>
+      <category>saas</category>
+      <description>Duplicate syndicated item pointing to the exact same repository with tracking parameters.</description>
+    </item>
+    <item>
+      <title>Weekend Coffee Brewing Journal: Pour-Over Water Temperature Notes</title>
+      <link>https://digest.frontier.example/posts/coffee-notes</link>
+      <guid>post-coffee-noise</guid>
+      <pubDate>Mon, 09 Nov 2026 08:00:00 GMT</pubDate>
+      <category>lifestyle</category>
+      <description>Personal reflections on pour-over coffee ratios and ceramic drippers.</description>
+    </item>
+  </channel>
+</rss>

@@ -1,4 +1,5 @@
 import { extractExternalUrls } from '../engine/normalize.js';
+import { SafeFetchError } from '../net/safe-fetch.js';
 import { redactSecrets } from '../notify/redact.js';
 import { createSafeRecord, type RawSignal } from '../types.js';
 import type { CollectorContext, CollectorResult, SignalCollector } from './types.js';
@@ -145,6 +146,12 @@ export const githubCollector: SignalCollector = {
       } catch (error) {
         const rawMsg = error instanceof Error ? error.message : String(error);
         const msg = redactSecrets(rawMsg, [token]);
+        if (isGitHubRateLimitError(error, rawMsg)) {
+          warnings.push(
+            `GitHub API 触发限流 (${q}): ${msg}；已提前中止剩余查询，建议配置 GITHUB_TOKEN 环境变量提升配额`,
+          );
+          break;
+        }
         warnings.push(`GitHub 查询失败 (${q}): ${msg}`);
       }
     }
@@ -156,6 +163,13 @@ export const githubCollector: SignalCollector = {
     };
   },
 };
+
+function isGitHubRateLimitError(error: unknown, rawMsg: string): boolean {
+  if (error instanceof SafeFetchError && (error.status === 403 || error.status === 429)) {
+    return true;
+  }
+  return /\bHTTP\s+(403|429)\b/i.test(rawMsg) || /\brate\s+limit\b/i.test(rawMsg);
+}
 
 function selectRoundRobin(buckets: readonly RawSignal[][], maxResults: number): RawSignal[] {
   const selected: RawSignal[] = [];

@@ -108,10 +108,10 @@ function renderMarkdownItem(item: TrackedSignal): string[] {
 
   if (insight) {
     out.push('');
-    out.push(`> **一句话本质**：${insight.essence}`);
-    out.push(`> **核心突破**：${insight.breakthrough}`);
-    out.push(`> **商业与独立开发切入点**：${insight.opportunity}`);
-    out.push(`> **建议跟进**：${insight.nextStep}`);
+    out.push(`> **一句话本质**：${collapseLineBreaks(insight.essence)}`);
+    out.push(`> **核心突破**：${collapseLineBreaks(insight.breakthrough)}`);
+    out.push(`> **商业与独立开发切入点**：${collapseLineBreaks(insight.opportunity)}`);
+    out.push(`> **建议跟进**：${collapseLineBreaks(insight.nextStep)}`);
   }
 
   out.push('');
@@ -120,6 +120,10 @@ function renderMarkdownItem(item: TrackedSignal): string[] {
 
 function escapeMd(text: string): string {
   return text.replaceAll('[', '\\[').replaceAll(']', '\\]');
+}
+
+function collapseLineBreaks(text: string): string {
+  return text.replace(/\r?\n|\r/g, ' ').trim();
 }
 
 function sanitizeExternalUrl(rawUrl: string): string {

@@ -190,6 +190,16 @@ describe('只读 Stdio MCP Server（真实 MCP 客户端端到端验证）', () 
       expect(dataset2.records).toHaveLength(7);
       expect(dataset2.warnings).toEqual([]);
       expect(dataset2.sourceFiles.statePath).toBeNull();
+
+      // 场景 3：显式传入不存在的 snapshotPath 与 statePath 时返回友好 warnings
+      const dataset3 = await loadReadOnlyRadarDataset({
+        snapshotPath: join(dir, 'missing-snapshot.json'),
+        statePath: join(dir, 'missing-state.json'),
+      });
+      expect(dataset3.records).toEqual([]);
+      expect(dataset3.warnings).toHaveLength(2);
+      expect(dataset3.warnings[0]).toContain('快照文件不存在');
+      expect(dataset3.warnings[1]).toContain('状态文件不存在');
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

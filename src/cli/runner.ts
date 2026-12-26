@@ -1,15 +1,19 @@
-import { readFileSync } from 'node:fs';
+import { constants, readFileSync } from 'node:fs';
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadRadarConfig } from '../config/loader.js';
 import { buildDefaultConfigTemplate } from '../config/template.js';
-import { runRadarPipeline } from '../engine/pipeline.js';
+import { runRadarPipeline, type RadarPipelineReport } from '../engine/pipeline.js';
 import { startFrontierRadarMcpServer } from '../mcp/server.js';
+import { detectWebhookPlatform } from '../notify/formatters.js';
 import { dispatchWebhooks } from '../notify/webhook.js';
 import { renderReport } from '../reporters/index.js';
+import { sanitizeTerminalText } from '../reporters/pretty.js';
 import { RadarStateStore } from '../store/state.js';
-import type { RawSignal, ReportFormat, WebhookPlatform } from '../types.js';
+import type { RawSignal, ReportFormat, TrackedSignal, WebhookPlatform } from '../types.js';
+
+const DEFAULT_CONFIG_FILENAME = 'radar.config.yaml';
 
 export interface CliIo {
   stdout: (text: string) => void;
@@ -57,29 +61,32 @@ export function formatCliHelp(): string {
     '',
     '用法:',
     '  frontier-radar init [--out radar.config.yaml] [--force]',
-    '  frontier-radar run [options]',
+    '  frontier-radar run [options]             (别名: scan)',
     '  frontier-radar notify [options]',
     '  frontier-radar serve-mcp [--state .frontier-radar.state.json] [--snapshot <file>]',
     '  frontier-radar tracks [--config radar.config.yaml]',
     '',
     '常用选项:',
-    '  --config <path>        指定 radar.config.yaml 配置文件',
-    '  --fixture <path>       回放离线抓取快照 JSON（100% 离线运行，不发外网请求）',
-    '  --format <type>        报告格式：pretty | json | markdown | html（默认 pretty）',
-    '  --out <file>           将报告输出写入指定文件（不传则输出到 stdout）',
-    '  --state <file>         增量状态库路径（默认 .frontier-radar.state.json）',
-    '  --snapshot-out <file>  额外保存最新完整 JSON 快照，供 serve-mcp 只读检索',
-    '  --no-ai                关闭 AI 深度研判，纯离线确定性四栏摘要',
-    '  --top <n>              仅输出评分前 N 条信号',
-    '  --min-score <n>        仅输出综合分 >= N 的信号（0–100）',
-    '  --track <id>           按赛道 ID 筛选输出',
-    '  --timeout <ms>         覆盖网络抓取超时时间（毫秒）',
-    '  --dry-run              notify 模式下仅打印脱敏载荷预览，不真正发请求',
-    '  --webhook <url>        notify 模式下临时指定单个 Webhook URL',
-    '  --platform <type>      指定 Webhook 平台：feishu|dingtalk|discord|slack|telegram|generic',
-    '  --chat-id <id>         Telegram Webhook 目标 chat_id',
-    '  -v, --version          显示版本号',
-    '  -h, --help             显示帮助信息',
+    '  --config <path>          指定 radar.config.yaml 配置文件（默认自动加载当前目录 radar.config.yaml）',
+    '  --fixture <path>         回放离线抓取快照 JSON（100% 离线运行，不发外网请求）',
+    '  --from-snapshot <path>   notify 模式下直接复用 run --snapshot-out 生成的报告快照，不重复抓取',
+    '  --format <type>          报告格式：pretty | json | markdown | html（默认 pretty）',
+    '  --json                   等价于 --format json',
+    '  --no-color               关闭 pretty 终端彩色输出',
+    '  --out <file>             将报告输出写入指定文件（不传则输出到 stdout）',
+    '  --state <file>           增量状态库路径（默认 .frontier-radar.state.json）',
+    '  --snapshot-out <file>    额外保存最新完整 JSON 快照，供 serve-mcp 只读检索或 notify 复用',
+    '  --no-ai                  关闭 AI 深度研判，纯离线确定性四栏摘要',
+    '  --top <n>                仅输出评分前 N 条信号',
+    '  --min-score <n>          仅输出综合分 >= N 的信号（0–100）',
+    '  --track <id>             按赛道 ID 筛选输出',
+    '  --timeout <ms>           覆盖网络抓取超时时间（毫秒）',
+    '  --dry-run                notify 模式下仅打印脱敏载荷预览，不真正发请求',
+    '  --webhook <url>          notify 模式下临时指定单个 Webhook URL',
+    '  --platform <type>        指定 Webhook 平台：feishu|dingtalk|discord|slack|telegram|generic',
+    '  --chat-id <id>           Telegram Webhook 目标 chat_id',
+    '  -v, --version            显示版本号',
+    '  -h, --help               显示帮助信息',
   ].join('\n');
 }
 
@@ -87,6 +94,7 @@ interface ParsedCliOptions {
   command: string;
   configPath?: string;
   fixturePath?: string;
+  fromSnapshotPath?: string;
   format: ReportFormat;
   outPath?: string;
   statePath: string;
@@ -159,6 +167,9 @@ function parseCliArgs(argv: readonly string[]): ParsedCliOptions {
         break;
       case '--fixture':
         opts.fixturePath = requireArgValue(argv, ++idx, '--fixture');
+        break;
+      case '--from-snapshot':
+        opts.fromSnapshotPath = requireArgValue(argv, ++idx, '--from-snapshot');
         break;
       case '--format': {
         const val = requireArgValue(argv, ++idx, '--format').toLowerCase();
@@ -271,6 +282,58 @@ function isNegativeNumberLiteral(val: string): boolean {
   return /^-\d+(\.\d+)?$/.test(val);
 }
 
+async function resolveConfigPath(explicitPath?: string): Promise<string | undefined> {
+  if (explicitPath !== undefined) {
+    return explicitPath;
+  }
+  const defaultPath = resolve(process.cwd(), DEFAULT_CONFIG_FILENAME);
+  try {
+    await access(defaultPath, constants.R_OK);
+    return defaultPath;
+  } catch {
+    return undefined;
+  }
+}
+
+interface LoadedSnapshotReport {
+  generatedAt: string;
+  items: TrackedSignal[];
+  warnings: string[];
+}
+
+function tryExtractPipelineReport(parsed: unknown): LoadedSnapshotReport | null {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return null;
+  }
+  const obj = parsed as Partial<RadarPipelineReport>;
+  if (!Array.isArray(obj.items)) {
+    return null;
+  }
+  return {
+    generatedAt:
+      typeof obj.generatedAt === 'string' && obj.generatedAt.trim()
+        ? obj.generatedAt
+        : new Date().toISOString(),
+    items: obj.items,
+    warnings: Array.isArray(obj.warnings)
+      ? obj.warnings.filter((w): w is string => typeof w === 'string')
+      : [],
+  };
+}
+
+async function loadSnapshotReport(snapshotPath: string): Promise<LoadedSnapshotReport> {
+  const raw = await readFile(snapshotPath, 'utf8');
+  const cleaned = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
+  const parsed = JSON.parse(cleaned) as unknown;
+  const report = tryExtractPipelineReport(parsed);
+  if (!report) {
+    throw new Error(
+      `快照文件 "${snapshotPath}" 不是有效的 RadarPipelineReport JSON（缺少 items 数组）`,
+    );
+  }
+  return report;
+}
+
 async function loadFixtureSignals(fixturePath: string): Promise<{
   signals: RawSignal[];
   now?: Date;
@@ -278,11 +341,17 @@ async function loadFixtureSignals(fixturePath: string): Promise<{
   const raw = await readFile(fixturePath, 'utf8');
   const cleaned = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
   const parsed = JSON.parse(cleaned) as
-    | { signals?: RawSignal[]; capturedAt?: string }
+    | { signals?: RawSignal[]; capturedAt?: string; items?: unknown }
     | RawSignal[];
 
   if (Array.isArray(parsed)) {
     return { signals: parsed };
+  }
+
+  if (!Array.isArray(parsed.signals) && Array.isArray(parsed.items)) {
+    throw new Error(
+      `文件 "${fixturePath}" 是 RadarPipelineReport 报告快照而非原始抓取夹具；若需直接推送请使用 notify --from-snapshot <path>`,
+    );
   }
 
   const now =
@@ -290,6 +359,14 @@ async function loadFixtureSignals(fixturePath: string): Promise<{
       ? new Date(parsed.capturedAt)
       : undefined;
   return { signals: parsed.signals ?? [], now };
+}
+
+function emitWarningsToStderr(warnings: readonly string[], io: CliIo): void {
+  if (warnings.length === 0) return;
+  io.stderr(`⚠ 运行告警 (${warnings.length}):`);
+  for (const warning of warnings) {
+    io.stderr(`  - ${sanitizeTerminalText(warning)}`);
+  }
 }
 
 /**
@@ -359,7 +436,8 @@ async function handleInit(opts: ParsedCliOptions, io: CliIo): Promise<number> {
 }
 
 async function handleTracks(opts: ParsedCliOptions, io: CliIo): Promise<number> {
-  const config = await loadRadarConfig(opts.configPath);
+  const resolvedConfigPath = await resolveConfigPath(opts.configPath);
+  const config = await loadRadarConfig(resolvedConfigPath);
   for (const track of config.tracks) {
     io.stdout(
       `[${track.enabled ? 'ON ' : 'OFF'}] ${track.id.padEnd(20)} weight=${track.weight.toFixed(2)}  ${track.name}`,
@@ -369,7 +447,8 @@ async function handleTracks(opts: ParsedCliOptions, io: CliIo): Promise<number> 
 }
 
 async function handleRun(opts: ParsedCliOptions, io: CliIo): Promise<number> {
-  const config = await loadRadarConfig(opts.configPath);
+  const resolvedConfigPath = await resolveConfigPath(opts.configPath);
+  const config = await loadRadarConfig(resolvedConfigPath);
   if (opts.timeoutMs !== undefined) {
     config.network.timeoutMs = opts.timeoutMs;
   }
@@ -422,11 +501,13 @@ async function handleRun(opts: ParsedCliOptions, io: CliIo): Promise<number> {
     io.stdout(rendered);
   }
 
+  emitWarningsToStderr(report.warnings, io);
   return 0;
 }
 
 async function handleNotify(opts: ParsedCliOptions, io: CliIo): Promise<number> {
-  const config = await loadRadarConfig(opts.configPath);
+  const resolvedConfigPath = await resolveConfigPath(opts.configPath);
+  const config = await loadRadarConfig(resolvedConfigPath);
   if (opts.timeoutMs !== undefined) {
     config.network.timeoutMs = opts.timeoutMs;
   }
@@ -448,41 +529,90 @@ async function handleNotify(opts: ParsedCliOptions, io: CliIo): Promise<number> 
     ];
   }
 
-  if (config.notify.webhooks.length === 0) {
-    io.stderr('未配置任何 Webhook 目标（请在 radar.config.yaml 的 notify.webhooks 中配置，或传入 --webhook <url>）');
+  const enabledTargets = config.notify.webhooks.filter((w) => w.enabled !== false);
+  if (enabledTargets.length === 0) {
+    io.stderr(
+      '未配置任何启用的 Webhook 目标（请在 radar.config.yaml 的 notify.webhooks 中配置，或传入 --webhook <url>）',
+    );
     return 1;
   }
 
-  let fixtureSignals: RawSignal[] | undefined;
-  let fixtureNow: Date | undefined;
-  if (opts.fixturePath) {
-    const loaded = await loadFixtureSignals(opts.fixturePath);
-    fixtureSignals = loaded.signals;
-    fixtureNow = loaded.now;
+  // Telegram 目标前置校验：缺少 chatId 时在抓取与发送前直接报错中止
+  for (const target of enabledTargets) {
+    const platform = target.platform ?? detectWebhookPlatform(target.url);
+    if (platform === 'telegram' && !target.chatId?.trim()) {
+      io.stderr(
+        `Telegram Webhook 目标 "${target.name}" 缺少 chat_id（请在配置中填写 chatId 或传入 --chat-id <id>）`,
+      );
+      return 1;
+    }
   }
 
-  const useInMemoryState = Boolean(opts.fixturePath) && !opts.statePathExplicit;
-  const stateStore = useInMemoryState
-    ? new RadarStateStore()
-    : await RadarStateStore.loadFromFile(opts.statePath);
-  const report = await runRadarPipeline({
-    config,
-    signals: fixtureSignals,
-    stateStore,
-    now: fixtureNow,
-    disableAi: opts.noAi,
-    env: io.env ?? process.env,
-    trackFilter: opts.track,
-  });
+  let reportItems: TrackedSignal[];
+  let generatedAt: string;
+  let reportWarnings: string[] = [];
+  let stateStore: RadarStateStore | null = null;
+  let shouldPersistState = false;
 
-  // dry-run 或离线 fixture 演练（未显式指定 --state）均不污染本地增量状态文件
-  if (!opts.dryRun && !useInMemoryState) {
-    await stateStore.saveToFile(opts.statePath);
+  if (opts.fromSnapshotPath) {
+    const snapshot = await loadSnapshotReport(opts.fromSnapshotPath);
+    reportItems = filterItemsByTrack(snapshot.items, opts.track);
+    generatedAt = snapshot.generatedAt;
+    reportWarnings = snapshot.warnings;
+  } else {
+    // 若用户误将 RadarPipelineReport 传给 notify --fixture，友好提示并直接按快照模式复用
+    let reusedSnapshot: LoadedSnapshotReport | null = null;
+    if (opts.fixturePath) {
+      const raw = await readFile(opts.fixturePath, 'utf8');
+      const cleaned = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
+      const parsed = JSON.parse(cleaned) as unknown;
+      if (!Array.isArray(parsed) && parsed && typeof parsed === 'object' && !('signals' in parsed)) {
+        reusedSnapshot = tryExtractPipelineReport(parsed);
+      }
+    }
+
+    if (reusedSnapshot) {
+      io.stderr(
+        '提示: 检测到 --fixture 为 RadarPipelineReport 报告快照，已自动按 --from-snapshot 模式直接复用（不重复抓取/覆盖状态）。',
+      );
+      reportItems = filterItemsByTrack(reusedSnapshot.items, opts.track);
+      generatedAt = reusedSnapshot.generatedAt;
+      reportWarnings = reusedSnapshot.warnings;
+    } else {
+      let fixtureSignals: RawSignal[] | undefined;
+      let fixtureNow: Date | undefined;
+      if (opts.fixturePath) {
+        const loaded = await loadFixtureSignals(opts.fixturePath);
+        fixtureSignals = loaded.signals;
+        fixtureNow = loaded.now;
+      }
+
+      const useInMemoryState = Boolean(opts.fixturePath) && !opts.statePathExplicit;
+      stateStore = useInMemoryState
+        ? new RadarStateStore()
+        : await RadarStateStore.loadFromFile(opts.statePath);
+      const report = await runRadarPipeline({
+        config,
+        signals: fixtureSignals,
+        stateStore,
+        now: fixtureNow,
+        disableAi: opts.noAi,
+        env: io.env ?? process.env,
+        trackFilter: opts.track,
+      });
+
+      reportItems = report.items;
+      generatedAt = report.generatedAt;
+      reportWarnings = report.warnings;
+      shouldPersistState = !opts.dryRun && !useInMemoryState;
+    }
   }
+
+  emitWarningsToStderr(reportWarnings, io);
 
   const summary = await dispatchWebhooks({
-    items: report.items,
-    generatedAt: report.generatedAt,
+    items: reportItems,
+    generatedAt,
     notifyConfig: config.notify,
     dryRun: opts.dryRun,
     timeoutMs: config.network.timeoutMs,
@@ -491,6 +621,12 @@ async function handleNotify(opts: ParsedCliOptions, io: CliIo): Promise<number> 
   if (opts.dryRun) {
     io.stdout(JSON.stringify(summary, null, 2));
     return 0;
+  }
+
+  // 仅在至少一个目标发送成功时才落盘增量状态；全部失败时绝不将本轮信号标为已读
+  const anySucceeded = summary.results.some((r) => r.ok);
+  if (shouldPersistState && stateStore && anySucceeded) {
+    await stateStore.saveToFile(opts.statePath);
   }
 
   let hasFailure = false;
@@ -507,6 +643,15 @@ async function handleNotify(opts: ParsedCliOptions, io: CliIo): Promise<number> 
     }
   }
   return hasFailure ? 1 : 0;
+}
+
+function filterItemsByTrack(items: TrackedSignal[], trackFilter?: string): TrackedSignal[] {
+  if (!trackFilter) return items;
+  const target = trackFilter.trim().toLowerCase();
+  if (!target) return items;
+  return items.filter((item) =>
+    item.matchedTracks.some((t) => t.trackId.toLowerCase() === target),
+  );
 }
 
 async function handleServeMcp(opts: ParsedCliOptions): Promise<number> {

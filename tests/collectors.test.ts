@@ -265,4 +265,30 @@ describe('五大免费数据源适配器（离线 Fixture 验证）', () => {
       </feed>`;
     expect(parseRssOrAtomXml(evilAtom, FIXED_ISO, { feedName: 'Evil Atom' })).toHaveLength(0);
   });
+
+  it('GitHub 采集遇到 HTTP 403/429 限流时提前中断剩余查询并在 warning 提示配置 GITHUB_TOKEN', async () => {
+    const publicDns: DnsLookupFn = async () => [{ address: '93.184.216.34', family: 4 }];
+    const ghConfig = createDefaultConfig();
+    ghConfig.sources.github.queries = ['topic:mcp', 'topic:ai-agent', 'topic:robotics'];
+
+    let requestCount = 0;
+    const rateLimitedFetcher = createSafeFetcher({
+      dnsLookup: publicDns,
+      maxRetries: 0,
+      fetchImpl: async () => {
+        requestCount += 1;
+        return new Response(JSON.stringify({ message: 'API rate limit exceeded' }), { status: 403 });
+      },
+    });
+
+    const res = await githubCollector.collect({
+      config: ghConfig,
+      fetcher: rateLimitedFetcher,
+      now: FIXED_NOW,
+    });
+
+    expect(requestCount).toBe(1);
+    expect(res.warnings).toHaveLength(1);
+    expect(res.warnings[0]).toContain('GITHUB_TOKEN');
+  });
 });

@@ -196,9 +196,13 @@ $$
    - **高价值共振组合加成**：若同时命中 `arxiv/huggingface`（学术前沿） + `github`（开源实现），或 `github` + `hackernews`（开发者社区验证），额外 `+3` 分（总分不超过 `25`）。
 
 3. **商业与落地痛点（`commercial`，满分 `20` 分）**
-   - 对标题、摘要、标签及 HN `Show HN` 标识进行线性关键词匹配，区分两档信号词：
-     - **高权重落地/变现词（每词 `+4` 分）**：`alternative to`、`open-source alternative`、`self-hosted`、`show hn`、`production`、`enterprise`、`sdk`、`mcp`、`cli`、`local-first`、`zero-config`、`saas`、`workflow`；
-     - **中权重工程实用词（每词 `+2.5` 分）**：`open-source`、`open source`、`benchmark`、`framework`、`plugin`、`api`、`docker`、`deploy`、`privacy`、`real-time`、`realtime`、`eval`。
+   - 对标题、摘要、标签及 HN `Show HN` 标识进行线性关键词匹配，按 6 档权重累加（详见 `src/config/presets.ts`）：
+     - **`+4.5` 分**：`open-source alternative`；
+     - **`+4.0` 分**：`alternative to`、`self-hosted`、`show hn`；
+     - **`+3.5` 分**：`production`、`enterprise`、`sdk`、`mcp`、`local-first`、`zero-config`、`workflow`、`saas`；
+     - **`+3.0` 分**：`cli`；
+     - **`+2.5` 分**：`open-source`、`open source`、`benchmark`；
+     - **`+2.0` 分**：`framework`、`plugin`、`docker`、`deploy`、`api`、`privacy`、`realtime`、`real-time`、`eval`。
    - 封顶 `20` 分，并输出 `matchedCommercialSignals` 列表便于溯源解释。
 
 4. **赛道匹配度（`trackFit`，满分 `20` 分）**
@@ -210,7 +214,7 @@ $$
    - 记录所有命中赛道 ID 到 `matchedTracks`（按相关性降序排列）。
 
 5. **新颖度（`novelty`，满分 `10` 分）**
-   - 基于最新/首次发布时间 `ageDays` 做分段衰减：
+   - 兼顾首创发布时间（权重 60%）与最新共振时间（权重 40%）：`effectiveAgeDays = 0.6 * earliestAgeDays + 0.4 * latestAgeDays`，按分段衰减计分：
      - `<= 1` 天：`10` 分；
      - `<= 3` 天：`9` 分；
      - `<= 7` 天：`7.5` 分；
@@ -276,8 +280,8 @@ CLI 二进制入口为 `frontier-radar`（`./dist/cli.js`）：
 | 子命令 | 说明 |
 | :--- | :--- |
 | `frontier-radar init [--out radar.config.yaml] [--force]` | 生成带完整中文注释与 5 条默认热点赛道的 `radar.config.yaml` 配置模板 |
-| `frontier-radar run [options]`（别名 `scan`） | 执行多源采集或 `--fixture <path>` 离线快照回放、跨源共振聚类、五维评分、可选 AI 研判与增量追踪，支持 `--format pretty\|json\|markdown\|html`、`--out`、`--state`、`--snapshot-out`、`--no-ai`、`--top`、`--min-score`、`--track`、`--timeout` |
-| `frontier-radar notify [options]` | 筛选高分增量信号并推送至多平台 Webhook（飞书 / 钉钉 / Discord / Slack / Telegram / Generic），支持 `--dry-run` 脱敏预览、`--webhook`、`--platform`、`--chat-id` |
+| `frontier-radar run [options]`（别名 `scan`） | 执行多源采集或 `--fixture <path>` 离线快照回放、跨源共振聚类、五维评分、可选 AI 研判与增量追踪，支持 `--format pretty\|json\|markdown\|html`、`--json`、`--no-color`、`--out`、`--state`、`--snapshot-out`、`--no-ai`、`--top`、`--min-score`、`--track`、`--timeout` |
+| `frontier-radar notify [options]` | 筛选高分增量信号并推送至多平台 Webhook（飞书 / 钉钉 / Discord / Slack / Telegram / Generic），支持 `--from-snapshot <path>` 复用 `run --snapshot-out` 报告快照、`--dry-run` 脱敏预览、`--webhook`、`--platform`、`--chat-id` |
 | `frontier-radar serve-mcp [--state <file>] [--snapshot <file>]` | 启动严格只读 Stdio MCP Server，暴露 `list_frontier_signals`、`search_frontier_signals`、`get_radar_overview` 三个工具（零磁盘写入、零网络请求、损坏/空文件隔离容错） |
 | `frontier-radar tracks [--config radar.config.yaml]` | 列出当前生效的所有热点赛道、启用状态与权重配置 |
 

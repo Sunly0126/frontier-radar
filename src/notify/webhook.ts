@@ -101,6 +101,18 @@ async function sendSingleWebhook(
   const platform = target.platform ?? detectWebhookPlatform(target.url);
   const redactedUrl = redactWebhookUrl(target.url);
 
+  if (platform === 'telegram' && !target.chatId?.trim()) {
+    return {
+      name: target.name,
+      platform,
+      redactedUrl,
+      sentCount: 0,
+      dryRun,
+      ok: false,
+      error: 'Telegram Webhook 缺少 chatId（请在配置中填写 chatId 或传入 --chat-id <id>）',
+    };
+  }
+
   if (candidates.length === 0) {
     return {
       name: target.name,
@@ -142,6 +154,20 @@ async function sendSingleWebhook(
       allowLoopback: false,
     });
 
+    const platformError = detectWebhookBodyError(res.text());
+    if (platformError) {
+      return {
+        name: target.name,
+        platform,
+        redactedUrl,
+        sentCount: candidates.length,
+        dryRun: false,
+        ok: false,
+        status: res.status,
+        error: redactSecrets(platformError, [target.url]),
+      };
+    }
+
     return {
       name: target.name,
       platform,
@@ -164,4 +190,65 @@ async function sendSingleWebhook(
       error: safeError,
     };
   }
+}
+
+/**
+ * 识别飞书、钉钉、Telegram 等平台 HTTP 200 但响应体 JSON 含业务错误码的假阳性场景
+ */
+function detectWebhookBodyError(rawBody: string): string | null {
+  const trimmed = rawBody.trim();
+  if (!trimmed || !trimmed.startsWith('{')) {
+    return null;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return null;
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return null;
+  }
+
+  const body = parsed as Record<string, unknown>;
+  const errcode = typeof body.errcode === 'number' ? body.errcode : null;
+  const code = typeof body.code === 'number' ? body.code : null;
+  const statusCode = typeof body.StatusCode === 'number' ? body.StatusCode : null;
+  const okFlag = body.ok === false;
+
+  const hasNonZeroCode =
+    (errcode !== null && errcode !== 0) ||
+    (code !== null && code !== 0) ||
+    (statusCode !== null && statusCode !== 0);
+
+  if (!hasNonZeroCode && !okFlag) {
+    return null;
+  }
+
+  const codeLabel =
+    errcode !== null && errcode !== 0
+      ? `errcode=${errcode}`
+      : code !== null && code !== 0
+        ? `code=${code}`
+        : statusCode !== null && statusCode !== 0
+          ? `StatusCode=${statusCode}`
+          : 'ok=false';
+
+  const messageCandidate =
+    readNonEmptyMessage(body.errmsg) ??
+    readNonEmptyMessage(body.msg) ??
+    readNonEmptyMessage(body.StatusMessage) ??
+    readNonEmptyMessage(body.description) ??
+    readNonEmptyMessage(body.error) ??
+    '平台返回业务错误';
+
+  return `Webhook 业务失败 (${codeLabel}): ${messageCandidate}`;
+}
+
+function readNonEmptyMessage(val: unknown): string | null {
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim();
+  return trimmed.length > 0 ? trimmed : null;
 }

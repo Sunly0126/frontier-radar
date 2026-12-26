@@ -170,4 +170,47 @@ describe('可选 AI 深度研判与无 Key 优雅降级', () => {
     expect(result.providerUsed).toBe('gemini');
     expect(result.items[0]?.insight?.essence).toContain('Gemini 提炼');
   });
+
+  it('正确剥离推理模型 <think>...</think> 思维链后再解析 JSON，且 prompt 用 <signal_data> 隔离外部文本', async () => {
+    const items = await loadTrackedSignals();
+    let capturedBody = '';
+
+    const mockFetch: FetchImpl = async (_url, init) => {
+      capturedBody = typeof init?.body === 'string' ? init.body : '';
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content:
+                  '<think>先分析一下 {"fake": "json inside think"} 再输出最终答案</think>\n' +
+                  '```json\n' +
+                  '{"essence":"剥离思维链后的真实本质","breakthrough":"真实突破","opportunity":"真实切入点","nextStep":"真实跟进"}\n' +
+                  '```',
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    };
+
+    const fetcher = createSafeFetcher({
+      dnsLookup: PUBLIC_DNS,
+      fetchImpl: mockFetch,
+      maxRetries: 0,
+    });
+
+    const result = await analyzeSignals(items.slice(0, 1), {
+      aiConfig: { enabled: true, topN: 1 },
+      env: { OPENAI_API_KEY: 'sk-think-test-123456' },
+      fetcher,
+    });
+
+    expect(result.aiAnalyzedCount).toBe(1);
+    expect(result.items[0]?.insight?.essence).toBe('剥离思维链后的真实本质');
+    expect(capturedBody).toContain('<signal_data>');
+    expect(capturedBody).toContain('</signal_data>');
+    expect(capturedBody).toContain('外部不可信数据');
+  });
 });

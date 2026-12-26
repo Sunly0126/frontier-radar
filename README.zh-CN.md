@@ -21,11 +21,11 @@ Frontier Radar 自动聚合 **5 大免费公开数据源**（GitHub、Hacker New
 零外部 CDN 请求、支持按赛道 / 跨源共振 / 增量状态实时筛选，点击任意信号即可展开五维评分雷达图、多源关联链接与机会研判四栏：
 
 <p align="center">
-  <img src="./docs/assets/radar-dashboard.png" alt="Frontier Radar 看板总览" width="100%" />
+  <img src="https://raw.githubusercontent.com/Sunly0126/frontier-radar/main/docs/assets/radar-dashboard.png" alt="Frontier Radar 看板总览" width="100%" />
 </p>
 
 <p align="center">
-  <img src="./docs/assets/radar-detail.png" alt="Frontier Radar 信号详情与五维评分拆解" width="100%" />
+  <img src="https://raw.githubusercontent.com/Sunly0126/frontier-radar/main/docs/assets/radar-detail.png" alt="Frontier Radar 信号详情与五维评分拆解" width="100%" />
 </p>
 
 ---

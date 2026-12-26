@@ -121,7 +121,7 @@ export function formatWebhookPayload(options: FormatWebhookOptions): Record<stri
             const safeUrl = sanitizeExternalUrl(item.cluster.primaryUrl);
             const escapedTitle = escapeSlackLinkLabel(item.cluster.title);
             const headline = safeUrl
-              ? `*${idx + 1}. <${safeUrl}|${escapedTitle}>*`
+              ? `*${idx + 1}. <${safeUrl.replaceAll('&', '&amp;')}|${escapedTitle}>*`
               : `*${idx + 1}. ${escapeSlackText(item.cluster.title)}*`;
             return {
               type: 'section',
@@ -185,8 +185,10 @@ export function formatWebhookPayload(options: FormatWebhookOptions): Record<stri
 
 function formatMarkdownLine(item: TrackedSignal, index: number): string {
   const tracks = item.matchedTracks.map((t) => `\`${t.trackId}\``).join(' ') || '`general`';
-  const essence = item.insight?.essence ?? item.cluster.summary.slice(0, 120);
-  const nextStep = item.insight?.nextStep ? `\n> 建议跟进：${item.insight.nextStep}` : '';
+  const essence = collapseLineBreaks(item.insight?.essence ?? item.cluster.summary.slice(0, 120));
+  const nextStep = item.insight?.nextStep
+    ? `\n> 建议跟进：${collapseLineBreaks(item.insight.nextStep)}`
+    : '';
   const safeUrl = sanitizeExternalUrl(item.cluster.primaryUrl);
   const escapedTitle = escapeMdLinkText(item.cluster.title);
   const titlePart = safeUrl ? `[${escapedTitle}](${safeUrl})` : escapedTitle;
@@ -195,6 +197,10 @@ function formatMarkdownLine(item: TrackedSignal, index: number): string {
     `- 机会分：**${item.totalScore}/100**（${item.tier} / ${item.status}） · 来源：${item.cluster.sources.join(' + ')} · 赛道：${tracks}\n` +
     `- 摘要：${essence}${nextStep}`
   );
+}
+
+function collapseLineBreaks(text: string): string {
+  return text.replace(/\r?\n|\r/g, ' ').trim();
 }
 
 function sanitizeExternalUrl(rawUrl: string): string {

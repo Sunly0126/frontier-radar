@@ -76,6 +76,7 @@ jobs:
           retention-days: 14
 
       - name: Dispatch Webhook Notification (when RADAR_WEBHOOK_URL is configured)
+        shell: bash
         env:
           RADAR_WEBHOOK_URL: ${{ secrets.RADAR_WEBHOOK_URL }}
           RADAR_TELEGRAM_CHAT_ID: ${{ secrets.RADAR_TELEGRAM_CHAT_ID }}
@@ -84,19 +85,11 @@ jobs:
             echo "RADAR_WEBHOOK_URL not configured; skipping webhook notification."
             exit 0
           fi
-          EXTRA_ARGS=""
+          EXTRA_ARGS=()
           if [ -n "$RADAR_TELEGRAM_CHAT_ID" ]; then
-            EXTRA_ARGS="--chat-id $RADAR_TELEGRAM_CHAT_ID"
+            EXTRA_ARGS+=(--chat-id "$RADAR_TELEGRAM_CHAT_ID")
           fi
-          if [ "${{ inputs.use_fixture }}" = "true" ]; then
-            node dist/cli.js notify \
-              --fixture examples/fixtures/sample-snapshot.json \
-              --webhook "$RADAR_WEBHOOK_URL" \
-              $EXTRA_ARGS \
-              --no-ai
-          else
-            node dist/cli.js notify \
-              --webhook "$RADAR_WEBHOOK_URL" \
-              $EXTRA_ARGS \
-              --no-ai
-          fi
+          node dist/cli.js notify \
+            --from-snapshot radar-output/latest-snapshot.json \
+            --webhook "$RADAR_WEBHOOK_URL" \
+            "${EXTRA_ARGS[@]}"

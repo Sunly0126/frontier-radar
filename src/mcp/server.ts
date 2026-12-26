@@ -77,7 +77,9 @@ export async function loadReadOnlyRadarDataset(
   if (options.snapshotPath) {
     try {
       const raw = await readFileIfExists(options.snapshotPath);
-      if (raw !== null) {
+      if (raw === null) {
+        warnings.push(`指定的快照文件不存在 (${options.snapshotPath})：已忽略并继续加载其余数据源`);
+      } else {
         const cleaned = stripBom(raw);
         if (cleaned.trim()) {
           const parsed = JSON.parse(cleaned) as unknown;
@@ -100,10 +102,15 @@ export async function loadReadOnlyRadarDataset(
   }
 
   // 2. 只读加载增量状态库（.frontier-radar.state.json，独立容错）
+  const statePathExplicit = options.statePath !== undefined;
   const statePath = options.statePath ?? '.frontier-radar.state.json';
   try {
     const rawState = await readFileIfExists(statePath);
-    if (rawState !== null) {
+    if (rawState === null) {
+      if (statePathExplicit) {
+        warnings.push(`指定的状态文件不存在 (${statePath})：已忽略并继续加载其余数据源`);
+      }
+    } else {
       const cleanedState = stripBom(rawState);
       if (cleanedState.trim()) {
         const store = RadarStateStore.fromJSON(cleanedState);
@@ -122,12 +129,7 @@ export async function loadReadOnlyRadarDataset(
           }
 
           const derivedUrl = deriveUrlFromFingerprint(entry.fingerprint);
-          const status: SignalDeltaStatus =
-            entry.seenCount <= 1
-              ? 'NEW'
-              : entry.lastScore - entry.maxScore >= 0 && entry.seenCount > 1 && entry.lastScore >= 75
-                ? 'SEEN'
-                : 'SEEN';
+          const status: SignalDeltaStatus = entry.seenCount <= 1 ? 'NEW' : 'SEEN';
 
           byFingerprint.set(entry.fingerprint, {
             fingerprint: entry.fingerprint,

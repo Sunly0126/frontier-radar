@@ -192,5 +192,121 @@ describe('Webhook 增量推送、多平台载荷与脱敏防护', () => {
       expect(payload, `${platform} 不得包含 data:`).not.toContain('data:text/html');
       expect(payload, `${platform} 应安全编码特殊字符`).toContain('https://example.com/path%29x%3Ey%7Cz');
     }
+
+    // Slack <url|label> 中 & 应转义为 &amp;，且飞书/钉钉引用块换行应折叠为空格
+    const queryAndNewlineItem = {
+      ...sample,
+      cluster: {
+        ...sample.cluster,
+        primaryUrl: 'https://example.com/search?a=1&b=2',
+      },
+      insight: sample.insight
+        ? {
+            ...sample.insight,
+            nextStep: '第一步\n第二步\r\n第三步',
+          }
+        : undefined,
+    };
+    const slackJson = JSON.stringify(
+      formatWebhookPayload({
+        platform: 'slack',
+        items: [queryAndNewlineItem],
+        generatedAt: report.generatedAt,
+      }),
+    );
+    expect(slackJson).toContain('https://example.com/search?a=1&amp;b=2|');
+
+    const dingPayload = formatWebhookPayload({
+      platform: 'dingtalk',
+      items: [queryAndNewlineItem],
+      generatedAt: report.generatedAt,
+    }) as { markdown: { text: string } };
+    expect(dingPayload.markdown.text).toContain('> 建议跟进：第一步 第二步 第三步');
+  });
+
+  it('钉钉/飞书返回 HTTP 200 但 JSON 含非零 errcode/code/StatusCode 或 ok:false 时判定为失败并脱敏；缺少 Telegram chatId 直接失败', async () => {
+    const report = await getSampleReport();
+    const dingUrl =
+      'https://oapi.dingtalk.com/robot/send?access_token=ding_tok_123456&sign=MySecret%2BToken%2F123456%3D';
+    const feishuUrl = 'https://open.feishu.cn/open-apis/bot/v2/hook/feishu_secret_987654';
+    const tgUrl = 'https://api.telegram.org/bot12345678:TelegramSecretToken/sendMessage';
+
+    const mockFetch: FetchImpl = async (url) => {
+      if (url.includes('dingtalk.com')) {
+        return new Response(
+          JSON.stringify({
+            errcode: 310000,
+            errmsg: `invalid sign MySecret%2BToken%2F123456%3D for ${url}`,
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (url.includes('feishu.cn')) {
+        return new Response(
+          JSON.stringify({
+            code: 19024,
+            msg: 'Key Words Not Found',
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify({ ok: false, description: 'Bad Request' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    };
+
+    const fetcher = createSafeFetcher({
+      dnsLookup: PUBLIC_DNS,
+      fetchImpl: mockFetch,
+      maxRetries: 0,
+    });
+
+    const summary = await dispatchWebhooks({
+      items: report.items.slice(0, 2),
+      generatedAt: report.generatedAt,
+      fetcher,
+      notifyConfig: {
+        minScore: 0,
+        maxItems: 2,
+        onlyDelta: false,
+        webhooks: [
+          { name: '钉钉假阳性', url: dingUrl },
+          { name: '飞书假阳性', url: feishuUrl },
+          { name: 'Telegram 缺 chatId', url: tgUrl },
+        ],
+      },
+    });
+
+    expect(summary.results).toHaveLength(3);
+    expect(summary.results[0]?.ok).toBe(false);
+    expect(summary.results[0]?.status).toBe(200);
+    expect(summary.results[0]?.error).toContain('errcode=310000');
+    expect(summary.results[0]?.error).not.toContain('MySecret%2BToken%2F123456%3D');
+    expect(summary.results[0]?.error).not.toContain('ding_tok_123456');
+
+    expect(summary.results[1]?.ok).toBe(false);
+    expect(summary.results[1]?.error).toContain('code=19024');
+    expect(summary.results[1]?.error).toContain('Key Words Not Found');
+
+    expect(summary.results[2]?.ok).toBe(false);
+    expect(summary.results[2]?.error).toContain('chatId');
+  });
+
+  it('redactSecrets 彻底隐藏规范化域名 URL 与 URL 编码态 sign 参数', () => {
+    const rawUrl =
+      'https://OAPI.DINGTALK.COM:443/robot/send?access_token=tok_abc987654&sign=MySecret%2BToken%2F123456';
+    const normalizedUrl = new URL(rawUrl).toString();
+    const leakText = [
+      `normalized=${normalizedUrl}`,
+      'encoded=MySecret%2BToken%2F123456',
+      'decoded=MySecret+Token/123456',
+    ].join(' | ');
+
+    const redacted = redactSecrets(leakText, [rawUrl]);
+    expect(redacted).not.toContain('tok_abc987654');
+    expect(redacted).not.toContain('MySecret%2BToken%2F123456');
+    expect(redacted).not.toContain('MySecret+Token/123456');
+    expect(redacted).not.toContain('oapi.dingtalk.com');
   });
 });

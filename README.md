@@ -21,11 +21,11 @@ Frontier Radar discovers high-signal emerging technology and commercial opportun
 Self-contained single-file HTML dashboard with zero external CDN requests, interactive track/resonance/delta filters, and expandable 5D radar breakdowns:
 
 <p align="center">
-  <img src="./docs/assets/radar-dashboard.png" alt="Frontier Radar Dashboard Overview" width="100%" />
+  <img src="https://raw.githubusercontent.com/Sunly0126/frontier-radar/main/docs/assets/radar-dashboard.png" alt="Frontier Radar Dashboard Overview" width="100%" />
 </p>
 
 <p align="center">
-  <img src="./docs/assets/radar-detail.png" alt="Frontier Radar Signal Detail & 5D Breakdown" width="100%" />
+  <img src="https://raw.githubusercontent.com/Sunly0126/frontier-radar/main/docs/assets/radar-detail.png" alt="Frontier Radar Signal Detail & 5D Breakdown" width="100%" />
 </p>
 
 ---

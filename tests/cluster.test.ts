@@ -138,4 +138,21 @@ describe('跨源去重与共振聚类引擎', () => {
       expect(c.urls).toEqual([]);
     }
   });
+
+  it('保留纯 http:// 站点的原始协议作为 primaryUrl，同时聚类去重仍统一规范化键', () => {
+    const clusters = clusterSignals([
+      makeSignal({
+        id: 'hn:http-only',
+        source: 'hackernews',
+        sourceName: 'Hacker News',
+        title: 'Classic HTTP-Only Engineering Blog',
+        url: 'https://news.ycombinator.com/item?id=99001',
+        canonicalUrl: 'http://legacy.example.org/notes/mcp/?utm_source=hn&ref=frontpage',
+      }),
+    ]);
+
+    expect(clusters).toHaveLength(1);
+    expect(clusters[0]?.primaryUrl).toBe('http://legacy.example.org/notes/mcp');
+    expect(clusters[0]?.fingerprint).toBe('url:https://legacy.example.org/notes/mcp');
+  });
 });

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { RawSignal, SignalCluster, SignalIdentifiers, SourceType } from '../types.js';
 import {
+  cleanDisplayUrl,
   extractArxivId,
   extractExternalUrls,
   extractGitHubRepo,
@@ -335,7 +336,7 @@ function selectPrimaryUrl(
     return `https://github.com/${githubRepo}`;
   }
 
-  // 优先非讨论页的外链（产品官网、博客），并去除追踪参数
+  // 优先非讨论页的外链（产品官网、博客），去除追踪参数但保留原始协议（http/https）
   for (const sig of signals) {
     const candidate = sig.canonicalUrl ?? sig.url;
     const norm = normalizeUrl(candidate);
@@ -345,7 +346,7 @@ function selectPrimaryUrl(
       !norm.startsWith('https://arxiv.org/') &&
       !norm.startsWith('https://huggingface.co/papers/')
     ) {
-      return norm;
+      return cleanDisplayUrl(candidate) ?? norm;
     }
   }
 
@@ -354,7 +355,7 @@ function selectPrimaryUrl(
   }
 
   const fallback = signals[0]!.canonicalUrl ?? signals[0]!.url;
-  return normalizeUrl(fallback) ?? '';
+  return cleanDisplayUrl(fallback) ?? normalizeUrl(fallback) ?? '';
 }
 
 function selectRepresentativeTitle(signals: RawSignal[]): string {

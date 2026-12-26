@@ -23,6 +23,7 @@ interface HtmlSafePayload {
   resonanceCount: number;
   hotCount: number;
   aiSummary: RadarPipelineReport['aiSummary'];
+  warnings: string[];
   bySource: Record<string, number>;
   trackStats: HtmlTrackStat[];
   items: Array<{
@@ -110,6 +111,7 @@ export function renderHtmlReport(
     resonanceCount: report.summary.resonanceCount,
     hotCount: report.summary.hot,
     aiSummary: report.aiSummary,
+    warnings: [...report.warnings],
     bySource: report.bySource,
     trackStats: Array.from(trackStatMap.values()),
     items: report.items.map((item) => ({
@@ -139,7 +141,7 @@ export function renderHtmlReport(
         source: sig.source,
         sourceName: sig.sourceName,
         title: sig.title,
-        url: sanitizeHref(sig.canonicalUrl ?? sig.url),
+        url: sanitizeHref(sig.url || sig.canonicalUrl || ''),
       })),
       insight: item.insight
         ? {
@@ -352,6 +354,33 @@ html, body {
 .kpi-accent { color: var(--accent); }
 .kpi-blue { color: var(--blue); }
 .kpi-hot { color: var(--hot); }
+
+.warnings-panel {
+  background: var(--rising-soft);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.warnings-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--rising);
+}
+
+.warnings-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--text-muted);
+}
+
+.warnings-list li {
+  margin: 3px 0;
+  word-break: break-word;
+}
 
 .panel {
   background: var(--surface);
@@ -794,6 +823,8 @@ html, body {
     </div>
   </header>
 
+  <div id="warnings-banner"></div>
+
   <section class="kpi-grid" aria-label="关键指标概览">
     <div class="kpi-card">
       <div class="kpi-label">今日扫描数据源</div>
@@ -905,6 +936,22 @@ html, body {
     document.getElementById('kpi-raw-sub').textContent = '原始采集 ' + String(DATA.rawSignalCount || 0) + ' 条信号';
     document.getElementById('kpi-resonance').textContent = String(DATA.resonanceCount || 0);
     document.getElementById('kpi-hot').textContent = String(DATA.hotCount || 0);
+
+    var warnBanner = document.getElementById('warnings-banner');
+    if (warnBanner) {
+      warnBanner.textContent = '';
+      var warnings = Array.isArray(DATA.warnings) ? DATA.warnings : [];
+      if (warnings.length > 0) {
+        var details = el('details', 'warnings-panel');
+        details.appendChild(el('summary', '', '运行告警 (' + warnings.length + ' 条) — 点击展开查看详情'));
+        var ul = el('ul', 'warnings-list');
+        for (var w = 0; w < warnings.length; w += 1) {
+          ul.appendChild(el('li', '', warnings[w]));
+        }
+        details.appendChild(ul);
+        warnBanner.appendChild(details);
+      }
+    }
   }
 
   function renderTrackChart() {

@@ -145,4 +145,57 @@ describe('多格式报告与零外链单文件 HTML 情报看板', () => {
     expect(pretty).not.toContain('[31m');
     expect(pretty).toContain('Evil RED TitleInjected');
   });
+
+  it('HTML 看板多源链接保留各源原始 sig.url、展示可折叠 warnings，且 Markdown 引用块折叠换行', async () => {
+    const signals: RawSignal[] = [
+      {
+        id: 'github:acme/demo-mcp',
+        source: 'github',
+        sourceName: 'GitHub',
+        title: 'acme/demo-mcp',
+        url: 'https://github.com/acme/demo-mcp',
+        canonicalUrl: 'https://github.com/acme/demo-mcp',
+        summary: 'Open-source MCP demo',
+        authors: ['acme'],
+        publishedAt: '2026-12-25T10:00:00.000Z',
+        fetchedAt: FIXED_NOW.toISOString(),
+        tags: ['mcp'],
+        metrics: { stars: 400 },
+      },
+      {
+        id: 'hn:778899',
+        source: 'hackernews',
+        sourceName: 'Hacker News',
+        title: 'Show HN: Demo MCP',
+        url: 'https://news.ycombinator.com/item?id=778899',
+        canonicalUrl: 'https://github.com/acme/demo-mcp',
+        summary: 'HN discussion thread',
+        authors: ['founder'],
+        publishedAt: '2026-12-25T12:00:00.000Z',
+        fetchedAt: FIXED_NOW.toISOString(),
+        tags: ['show_hn'],
+        metrics: { points: 180, comments: 45 },
+      },
+    ];
+
+    const report = await runRadarPipeline({
+      config: createDefaultConfig(),
+      signals,
+      now: FIXED_NOW,
+      disableAi: true,
+    });
+    report.warnings.push('GitHub API 限流告警 <script>alert(1)</script>');
+    if (report.items[0]?.insight) {
+      report.items[0].insight.essence = '第一行本质\n第二行本质';
+    }
+
+    const html = renderHtmlReport(report);
+    // 多源链接中 HN 必须保留其原始讨论页 sig.url，而非被覆盖为 canonicalUrl
+    expect(html).toContain('https://news.ycombinator.com/item?id=778899');
+    expect(html).toContain('id="warnings-banner"');
+    expect(html).toContain('GitHub API 限流告警 \\u003cscript\\u003ealert(1)\\u003c/script\\u003e');
+
+    const md = renderReport(report, 'markdown');
+    expect(md).toContain('> **一句话本质**：第一行本质 第二行本质');
+  });
 });

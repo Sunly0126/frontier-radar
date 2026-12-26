@@ -43,6 +43,7 @@ export { collectAllSignals, DEFAULT_COLLECTORS, type CollectAllOutput } from './
 
 // 去重共振、评分与端到端管线
 export {
+  cleanDisplayUrl,
   containsPhrase,
   extractArxivId,
   extractExternalUrls,

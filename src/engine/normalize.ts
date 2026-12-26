@@ -279,6 +279,59 @@ export function normalizeUrl(rawUrl: string): string | null {
 }
 
 /**
+ * 清洗对外展示用 URL：去除 utm_* 等追踪参数与 hash/尾斜杠，但保留站点原始协议（http: 或 https:）
+ * 避免对纯 http:// 站点强行改写为 https:// 导致点击死链
+ */
+export function cleanDisplayUrl(rawUrl: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return null;
+  }
+
+  const ghRepo = extractGitHubRepo(parsed.toString());
+  if (ghRepo) {
+    return `https://github.com/${ghRepo}`;
+  }
+
+  const arxivId = extractArxivId(parsed.toString());
+  if (arxivId) {
+    return `https://arxiv.org/abs/${arxivId}`;
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  let pathname = parsed.pathname;
+  while (pathname.length > 1 && pathname.endsWith('/')) {
+    pathname = pathname.slice(0, -1);
+  }
+
+  const keptParams: [string, string][] = [];
+  for (const [key, value] of parsed.searchParams.entries()) {
+    const lowerKey = key.toLowerCase();
+    if (lowerKey.startsWith('utm_') || TRACKING_PARAMS.has(lowerKey)) {
+      continue;
+    }
+    keptParams.push([key, value]);
+  }
+
+  const search =
+    keptParams.length > 0
+      ? `?${keptParams.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&')}`
+      : '';
+
+  const isDefaultPort =
+    (parsed.protocol === 'http:' && parsed.port === '80') ||
+    (parsed.protocol === 'https:' && parsed.port === '443');
+  const port = parsed.port && !isDefaultPort ? `:${parsed.port}` : '';
+  return `${parsed.protocol}//${host}${port}${pathname}${search}`;
+}
+
+/**
  * 线性扫描正文中的全部 http(s) URL（O(N)，无回溯正则）
  */
 export function extractExternalUrls(text: string): string[] {

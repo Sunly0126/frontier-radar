@@ -130,7 +130,7 @@ function renderMiniScoreBar(score: number): string {
 /**
  * 线性剥离 ANSI 转义序列与全部 ASCII 控制字符（[\x00-\x1f\x7f]），防止恶意 RSS 注入终端控制符
  */
-function sanitizeTerminalText(input: string): string {
+export function sanitizeTerminalText(input: string): string {
   let out = '';
   let i = 0;
   while (i < input.length) {

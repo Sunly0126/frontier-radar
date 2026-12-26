@@ -76,11 +76,14 @@ jobs:
           retention-days: 14
 
       - name: Dispatch Webhook Notification (when RADAR_WEBHOOK_URL is configured)
-        if: ${{ secrets.RADAR_WEBHOOK_URL != '' }}
         env:
           RADAR_WEBHOOK_URL: ${{ secrets.RADAR_WEBHOOK_URL }}
           RADAR_TELEGRAM_CHAT_ID: ${{ secrets.RADAR_TELEGRAM_CHAT_ID }}
         run: |
+          if [ -z "$RADAR_WEBHOOK_URL" ]; then
+            echo "RADAR_WEBHOOK_URL not configured; skipping webhook notification."
+            exit 0
+          fi
           EXTRA_ARGS=""
           if [ -n "$RADAR_TELEGRAM_CHAT_ID" ]; then
             EXTRA_ARGS="--chat-id $RADAR_TELEGRAM_CHAT_ID"
